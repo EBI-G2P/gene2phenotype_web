@@ -1,12 +1,14 @@
 <script>
 import VariantTypes from "./VariantTypes.vue";
 import VariantConsequences from "./VariantConsequences.vue";
+import { parseImportedVariantInformation } from "../../utility/VariantInformationUtility.js";
 export default {
   props: {
     pmidList: Array,
     variantTypes: Object,
     variantDescriptions: Object,
     variantConsequences: Object,
+    sourceData: Object,
     disabled: {
       type: Boolean,
       default: false,
@@ -17,6 +19,13 @@ export default {
     "update:variantDescriptions",
     "updateVariantConsequences",
   ],
+  computed: {
+    importedVariantInformation() {
+      return parseImportedVariantInformation(
+        this.sourceData?.variant_information,
+      );
+    },
+  },
   methods: {
     variantDescriptionsInputHandler(pmid, inputValue) {
       let updatedVariantDescriptions = { ...this.variantDescriptions };
@@ -44,6 +53,84 @@ export default {
       </h2>
       <div id="variant-info-section-body" class="accordion-collapse collapse">
         <div class="accordion-body">
+          <template v-if="sourceData?.variant_information">
+            <div class="card source-data-card">
+              <h5 class="card-header">Data from imported source</h5>
+              <div class="card-body">
+                <h6 class="fw-bold">
+                  Variant information
+                  <span v-if="sourceData.name">
+                    from {{ sourceData.name }}</span
+                  >
+                </h6>
+                <div class="table-responsive mt-3">
+                  <table class="table table-bordered table-warning mb-1">
+                    <thead>
+                      <tr>
+                        <th scope="col">PMID</th>
+                        <th scope="col">Variant</th>
+                        <th scope="col">Observed genotype</th>
+                        <th scope="col">Variant origin</th>
+                        <th scope="col">Variant consequence</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <template
+                        v-for="(section, sectionIndex) in importedVariantInformation"
+                        :key="sectionIndex"
+                      >
+                        <template v-if="section.variants?.length">
+                          <tr
+                            v-for="(variant, variantIndex) in section.variants"
+                            :key="variantIndex"
+                          >
+                            <td>{{ section.pmid }}</td>
+                            <td
+                              v-for="field in [
+                                'variant',
+                                'observed_genotype',
+                                'variant_origin',
+                                'variant_consequence',
+                              ]"
+                              :key="field"
+                              class="source-data-text"
+                            >
+                              <span
+                                v-if="variant[field] != null && variant[field] !== ''"
+                              >
+                                {{ variant[field] }}
+                              </span>
+                              <span v-else class="text-muted">Not Available</span>
+                            </td>
+                          </tr>
+                        </template>
+                        <tr v-else>
+                          <td>{{ section.pmid || 'Not Available' }}</td>
+                          <td colspan="4" class="source-data-text">
+                            <span v-if="section.variants === null && section.text">
+                              {{ section.text }}
+                            </span>
+                            <span v-else class="text-muted">Not Available</span>
+                          </td>
+                        </tr>
+                      </template>
+                    </tbody>
+                  </table>
+                </div>
+                <a
+                  v-if="sourceData.url"
+                  :href="sourceData.url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="small text-decoration-none"
+                >
+                  See details in source
+                  <i class="bi bi-box-arrow-up-right"></i>
+                </a>
+              </div>
+            </div>
+            <hr />
+          </template>
           <form>
             <VariantTypes
               :pmidList="pmidList"
@@ -128,3 +215,12 @@ export default {
     </div>
   </div>
 </template>
+<style scoped>
+.source-data-card {
+  background-color: #fff3cd;
+}
+.source-data-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+</style>
