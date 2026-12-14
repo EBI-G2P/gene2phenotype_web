@@ -5,12 +5,14 @@ import {
   getFamiliesInputErrorMsg,
 } from "../../utility/CurationUtility.js";
 import ToolTip from "../tooltip/ToolTip.vue";
+import { parseImportedPublicationInformation } from "../../utility/PublicationSourceUtility.js";
 export default {
   props: {
     fetchPublications: Function,
     isPublicationsDataLoading: Boolean,
     publicationsErrorMsg: String,
     publications: Object,
+    sourceData: Object,
     inputPmids: String,
     isInputPmidsValid: Boolean,
     inputPmidsInvalidMsg: String,
@@ -26,6 +28,26 @@ export default {
     };
   },
   components: { ToolTip },
+  computed: {
+    importedPublicationInformation() {
+      return Object.fromEntries(
+        Object.entries(this.sourceData?.publications || {}).map(([pmid, value]) => {
+          const rows = parseImportedPublicationInformation(value);
+          return [
+            pmid,
+            {
+              notes: rows
+                .filter((row) => row.label.toLowerCase() === "notes")
+                .map((row) => row.value.trim())
+                .filter(Boolean)
+                .join("\n"),
+              details: rows.filter((row) => row.label.toLowerCase() !== "notes"),
+            },
+          ];
+        }),
+      );
+    },
+  },
   methods: {
     inputHandler(key, pmid, inputValue) {
       let updatedPublications = { ...this.publications };
@@ -131,8 +153,14 @@ export default {
               class="accordion py-1"
               :id="`parent-accordion-${pmid}`"
               v-for="pmid in Object.keys(publications)"
+              :key="pmid"
             >
-              <div class="accordion-item">
+              <div
+                class="accordion-item"
+                :class="{
+                  'publication-has-notes': importedPublicationInformation[pmid]?.notes,
+                }"
+              >
                 <h2 class="accordion-header">
                   <button
                     class="accordion-button"
@@ -142,7 +170,14 @@ export default {
                     aria-expanded="true"
                     :aria-controls="`inner-accordion-${pmid}`"
                   >
-                    PMID: {{ pmid }}
+                    <span class="flex-shrink-0">PMID: {{ pmid }}</span>
+                    <span
+                      v-if="importedPublicationInformation[pmid]?.notes"
+                      class="publication-notes ms-3 small"
+                    >
+                      <strong>Note:</strong>
+                      {{ importedPublicationInformation[pmid].notes }}
+                    </span>
                   </button>
                 </h2>
                 <div
@@ -151,6 +186,48 @@ export default {
                   :data-bs-parent="`parent-accordion-${pmid}`"
                 >
                   <div class="accordion-body">
+                    <div
+                      v-if="importedPublicationInformation[pmid]?.details.length"
+                      class="card source-data-card mb-3"
+                    >
+                      <h5 class="card-header">Data from imported source</h5>
+                      <div class="card-body">
+                        <h6 class="fw-bold">
+                          PMID: {{ pmid }} information
+                          <span v-if="sourceData.name">
+                            from {{ sourceData.name }}</span
+                          >
+                        </h6>
+                        <div class="table-responsive">
+                          <table class="table table-bordered table-warning mb-1">
+                            <tbody>
+                              <tr
+                                v-for="(row, rowIndex) in importedPublicationInformation[pmid].details"
+                                :key="rowIndex"
+                              >
+                                <th scope="row" class="source-data-label">
+                                  {{ row.label }}
+                                </th>
+                                <td class="source-data-text">
+                                  <span v-if="row.value">{{ row.value }}</span>
+                                  <span v-else class="text-muted">Not Available</span>
+                                </td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        </div>
+                        <a
+                          v-if="sourceData.url"
+                          :href="sourceData.url"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="small text-decoration-none"
+                        >
+                          See details in source
+                          <i class="bi bi-box-arrow-up-right"></i>
+                        </a>
+                      </div>
+                    </div>
                     <div class="row g-3">
                       <div class="col-12">
                         <a
@@ -390,3 +467,22 @@ export default {
     </div>
   </div>
 </template>
+<style scoped>
+.source-data-card,
+.publication-has-notes,
+.publication-has-notes > .accordion-header > .accordion-button {
+  background-color: #fff3cd;
+}
+.source-data-label {
+  width: 20%;
+}
+.publication-notes {
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.source-data-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+</style>

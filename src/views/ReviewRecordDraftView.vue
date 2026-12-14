@@ -39,6 +39,7 @@ import {
 } from "../utility/CurationUtility.js";
 import api from "../services/api.js";
 import axios from "axios";
+import { filterSourceDataForPublications } from "../utility/SourceDataUtility.js";
 
 export default {
   created() {
@@ -107,6 +108,14 @@ export default {
     RemovePublicationModal,
     CurationGuidelinesModals,
     ConfirmSaveDraftModal,
+  },
+  computed: {
+    visibleSourceData() {
+      return filterSourceDataForPublications(
+        this.draftInput?.source_data,
+        Object.keys(this.draftInput?.publications || {}),
+      );
+    },
   },
   methods: {
     fetchDraftData() {
@@ -525,6 +534,7 @@ export default {
         :fetchPublications="fetchPublications"
         :isPublicationsDataLoading="isPublicationsDataLoading"
         :publicationsErrorMsg="publicationsErrorMsg"
+        :sourceData="visibleSourceData"
         :disabled="isUnclaimedDraft"
         v-model:publications="draftInput.publications"
         v-model:input-pmids="inputPmids"
@@ -535,7 +545,7 @@ export default {
         v-model:clinical-phenotype="draftInput.phenotypes"
         v-model:hpo-terms-input-helper="hpoTermsInputHelper"
         :fetchAndSearchHPO="fetchAndSearchHPO"
-        :sourceData="draftInput.source_data"
+        :sourceData="visibleSourceData"
         :disabled="isUnclaimedDraft"
       />
       <Genotype
@@ -547,6 +557,7 @@ export default {
       <VariantInformation
         :pmidList="Object.keys(draftInput.publications)"
         :variantTypes="draftInput.variant_types"
+        :sourceData="visibleSourceData"
         :disabled="isUnclaimedDraft"
         @update-variant-types="
           (updatedVariantTypes) =>
@@ -575,7 +586,7 @@ export default {
             (draftInput.mechanism_evidence = updatedMechanismEvidence)
         "
         :mechanismGeneStats="geneFunctionData.gene_stats"
-        :sourceData="draftInput.source_data"
+        :sourceData="visibleSourceData"
         :disabled="isUnclaimedDraft"
       />
       <Disease
@@ -585,7 +596,7 @@ export default {
         :geneDiseaseErrorMsg="geneDiseaseErrorMsg"
         v-model:disease-name="draftInput.disease.disease_name"
         v-model:disease-cross-references="draftInput.disease.cross_references"
-        :sourceData="draftInput.source_data"
+        :sourceData="visibleSourceData"
         :disabled="isUnclaimedDraft"
       />
       <Panel

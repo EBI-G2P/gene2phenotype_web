@@ -45,6 +45,7 @@ import RecordWarningModal from "../components/modal/RecordWarningModal.vue";
 import CurationGuidelinesModals from "../components/modal/CurationGuidelinesModals.vue";
 import { mapState } from "pinia";
 import { useAuthStore } from "../store/auth.js";
+import { filterSourceDataForPublications } from "../utility/SourceDataUtility.js";
 
 export default {
   created() {
@@ -128,6 +129,12 @@ export default {
   },
   computed: {
     ...mapState(useAuthStore, ["isJuniorCuratorUser"]),
+    visibleSourceData() {
+      return filterSourceDataForPublications(
+        this.previousInput?.source_data,
+        Object.keys(this.previousInput?.publications || {}),
+      );
+    },
   },
   methods: {
     fetchPreviousCurationInput() {
@@ -593,6 +600,7 @@ export default {
         :fetchPublications="fetchPublications"
         :isPublicationsDataLoading="isPublicationsDataLoading"
         :publicationsErrorMsg="publicationsErrorMsg"
+        :sourceData="visibleSourceData"
         v-model:publications="previousInput.publications"
         v-model:input-pmids="inputPmids"
         :isInputPmidsValid="isInputPmidsValid"
@@ -602,7 +610,7 @@ export default {
         v-model:clinical-phenotype="previousInput.phenotypes"
         v-model:hpo-terms-input-helper="hpoTermsInputHelper"
         :fetchAndSearchHPO="fetchAndSearchHPO"
-        :sourceData="previousInput.source_data"
+        :sourceData="visibleSourceData"
       />
       <Genotype
         :attributesData="attributesData"
@@ -612,6 +620,7 @@ export default {
       <VariantInformation
         :pmidList="Object.keys(previousInput.publications)"
         :variantTypes="previousInput.variant_types"
+        :sourceData="visibleSourceData"
         @update-variant-types="
           (updatedVariantTypes) =>
             (previousInput.variant_types = updatedVariantTypes)
@@ -639,7 +648,7 @@ export default {
             (previousInput.mechanism_evidence = updatedMechanismEvidence)
         "
         :mechanismGeneStats="geneFunctionData.gene_stats"
-        :sourceData="previousInput.source_data"
+        :sourceData="visibleSourceData"
       />
       <Disease
         :inputGeneSymbol="previousInput.locus"
@@ -650,7 +659,7 @@ export default {
         v-model:disease-cross-references="
           previousInput.disease.cross_references
         "
-        :sourceData="previousInput.source_data"
+        :sourceData="visibleSourceData"
       />
       <Panel
         :panelData="panelData"
